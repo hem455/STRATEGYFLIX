@@ -21,6 +21,13 @@ from ..core.exceptions import (
     PerformanceDecayError
 )
 from ..core.config import StatisticalConfig
+from ..core.metrics import MetricsService, MetricsConfig
+from ..core.error_handling import (
+    with_error_handling,
+    ErrorSeverity,
+    validation_error_handler,
+    calculation_error_handler
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +69,15 @@ class StatisticalValidator:
         self.max_performance_decay = config.max_performance_decay
         self.confidence_level = config.confidence_level
         self.bonferroni_correction = config.bonferroni_correction
+        
+        # Use centralized metrics service
+        metrics_config = MetricsConfig(
+            risk_free_rate=getattr(config, 'risk_free_rate', 0.0),
+            trading_days_per_year=getattr(config, 'trading_days_per_year', 252),
+            confidence_level=config.confidence_level,
+            min_trades_for_stats=getattr(config, 'min_trades_for_stats', 10)
+        )
+        self.metrics_service = MetricsService(config=metrics_config)
     
     def validate_out_of_sample(
         self,
@@ -96,7 +112,7 @@ class StatisticalValidator:
                 f"Out-of-sample size {len(out_of_sample_returns)} < {self.min_sample_size}"
             )
         
-        # メトリクス計算
+        # メトリクス計算（統合メトリクスサービスを使用）
         in_sample_metrics = self.calculate_metrics(in_sample_returns)
         out_of_sample_metrics = self.calculate_metrics(out_of_sample_returns)
         
@@ -140,9 +156,10 @@ class StatisticalValidator:
         
         return result
     
+    # @calculation_error_handler
     def calculate_metrics(self, returns: pd.Series) -> Metrics:
         """
-        パフォーマンスメトリクスを計算
+        パフォーマンスメトリクスを計算（統合メトリクスサービスを使用）
         
         Args:
             returns: リターン系列
@@ -150,55 +167,22 @@ class StatisticalValidator:
         Returns:
             Metrics: 計算されたメトリクス
         """
-        if len(returns) == 0:
-            return Metrics(
-                total_return=0.0,
-                sharpe_ratio=0.0,
-                max_drawdown=0.0,
-                win_rate=0.0,
-                profit_factor=0.0,
-                trade_count=0,
-                statistical_significance=0.0
-            )
-        
-        # 基本的な収益指標
-        total_return = (1 + returns).prod() - 1
-        annual_return = (1 + total_return) ** (252 / len(returns)) - 1
-        
-        # リスク指標
-        volatility = returns.std() * np.sqrt(252)
-        sharpe_ratio = annual_return / volatility if volatility > 0 else 0
-        
-        # ドローダウン計算
-        cumulative_returns = (1 + returns).cumprod()
-        rolling_max = cumulative_returns.expanding().max()
-        drawdowns = (cumulative_returns - rolling_max) / rolling_max
-        max_drawdown = abs(drawdowns.min())
-        
-        # 勝率計算
-        win_rate = (returns > 0).mean()
-        
-        # プロフィットファクター
-        positive_returns = returns[returns > 0].sum()
-        negative_returns = abs(returns[returns < 0].sum())
-        profit_factor = positive_returns / negative_returns if negative_returns > 0 else float('inf')
-        
-        # 統計的有意性（t検定）
+        # 統計的有意性を計算
+        statistical_significance = 0.0
         if len(returns) > 1:
-            t_stat, p_value = ttest_1samp(returns, 0)
-            statistical_significance = 1 - p_value
-        else:
-            statistical_significance = 0.0
+            try:
+                t_stat, p_value = ttest_1samp(returns, 0)
+                statistical_significance = 1 - p_value
+            except Exception as e:
+                logger.warning(f"Statistical significance calculation failed: {e}")
         
-        return Metrics(
-            total_return=total_return,
-            sharpe_ratio=sharpe_ratio,
-            max_drawdown=max_drawdown,
-            win_rate=win_rate,
-            profit_factor=profit_factor,
-            trade_count=len(returns),
+        # 統合メトリクスサービスを使用
+        metrics = self.metrics_service.calculate_metrics(
+            returns=returns,
             statistical_significance=statistical_significance
         )
+        
+        return metrics
     
     def calculate_performance_decay(
         self,

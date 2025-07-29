@@ -114,16 +114,113 @@ class DataSplitManager:
             train_end=train_end,
             test_start=test_start,
             test_end=test_end,
-            split_type=split_type
+            split_type=split_type,
+            is_locked=True  # データスヌーピング防止のため、作成時に自動的にロック
         )
         
         self._splits[split_id] = split
+        
+        # データスヌーピング防止のため、作成時に自動的にロック
+        self.lock_split(split_id)
         
         logger.info(f"Created data split {split_id}: {split_type.value}")
         logger.info(f"Train: {train_start} to {train_end} ({len(train_data)} samples)")
         logger.info(f"Test: {test_start} to {test_end} ({len(test_data)} samples)")
         
         return split
+    
+    def modify_split_point_test_only(self, split_id: str, new_train_ratio: float) -> None:
+        """
+        テスト専用：分割点の変更を試みる（ロックされた分割では失敗する）
+        
+        **注意**: このメソッドはテスト目的でのみ使用してください。
+        本番環境では使用しないでください。データスヌーピングを防ぐため、
+        分割は作成時に自動的にロックされます。
+        
+        Args:
+            split_id: 変更対象の分割ID
+            new_train_ratio: 新しい訓練データ比率（0.0 < ratio < 1.0）
+            
+        Raises:
+            DataSnoopingError: 分割がロックされている場合
+            ValueError: 分割が見つからない場合、または無効な比率の場合
+        """
+        # 入力値の検証
+        if not 0.0 < new_train_ratio < 1.0:
+            raise ValueError(f"Invalid train_ratio: {new_train_ratio}. Must be between 0.0 and 1.0")
+        
+        # 分割の存在確認
+        if split_id not in self._splits:
+            raise ValueError(f"Split {split_id} not found")
+        
+        split = self._splits[split_id]
+        
+        # 分割がロックされている場合は変更を拒否
+        if split.is_locked:
+            raise DataSnoopingError(f"Cannot modify locked data split {split_id}")
+        
+        # 元のデータ期間を取得
+        data_start = split.train_start
+        data_end = split.test_end
+        
+        # 新しい分割点を計算
+        total_duration = data_end - data_start
+        new_split_point = data_start + total_duration * new_train_ratio
+        
+        # 新しい期間を設定
+        new_train_start = data_start
+        new_train_end = new_split_point
+        new_test_start = new_split_point + timedelta(days=1)
+        new_test_end = data_end
+        
+        # 最小サンプルサイズのチェック
+        train_duration = (new_train_end - new_train_start).days
+        test_duration = (new_test_end - new_test_start).days
+        
+        if train_duration < self.min_sample_size:
+            raise ValueError(
+                f"New train period ({train_duration} days) is too short. "
+                f"Minimum required: {self.min_sample_size} days"
+            )
+        
+        if test_duration < self.min_sample_size:
+            raise ValueError(
+                f"New test period ({test_duration} days) is too short. "
+                f"Minimum required: {self.min_sample_size} days"
+            )
+        
+        # 分割を更新
+        split.train_start = new_train_start
+        split.train_end = new_train_end
+        split.test_start = new_test_start
+        split.test_end = new_test_end
+        
+        logger.warning(
+            f"TEST ONLY: Modified split {split_id} - "
+            f"New train ratio: {new_train_ratio:.2f} "
+            f"(Train: {train_duration} days, Test: {test_duration} days)"
+        )
+    
+    def modify_split_point(self, split: DataSplit, new_train_ratio: float) -> None:
+        """
+        分割点の変更を試みる（ロックされた分割では失敗する）
+        
+        **非推奨**: このメソッドは後方互換性のため残されていますが、
+        新しいコードでは modify_split_point_test_only() を使用してください。
+        
+        Args:
+            split: 変更対象の分割
+            new_train_ratio: 新しい訓練データ比率
+            
+        Raises:
+            DataSnoopingError: 分割がロックされている場合
+        """
+        # 分割がロックされている場合は変更を拒否
+        if split.is_locked:
+            raise DataSnoopingError("Cannot modify locked data split")
+        
+        # ロックされていない場合のみ変更を許可（実際の実装では使用しない）
+        logger.warning("Attempting to modify unlocked split - this should not happen in production")
     
     def get_train_data(
         self,

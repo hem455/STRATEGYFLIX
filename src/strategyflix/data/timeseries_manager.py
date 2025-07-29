@@ -5,7 +5,7 @@ import numpy as np
 import redis
 import json
 import logging
-from sqlmodel import SQLModel, create_engine, Session, select
+from sqlmodel import SQLModel, create_engine, Session, select, Field
 from sqlalchemy import text
 
 from ..core.config import DatabaseConfig
@@ -18,7 +18,7 @@ class TimeSeriesData(SQLModel, table=True):
     """時系列データのSQLModelクラス"""
     __tablename__ = "timeseries_data"
     
-    id: Optional[int] = None
+    id: Optional[int] = Field(default=None, primary_key=True)
     symbol: str
     timestamp: datetime
     open: float
