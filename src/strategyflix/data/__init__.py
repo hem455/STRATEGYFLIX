@@ -9,7 +9,7 @@ from .timeseries_manager import TimeSeriesManager
 from .websocket_manager import WebSocketManager
 from .api_anomaly_detector import APIAnomalyDetector
 from .realtime_data_persister import RealtimeDataPersister
-from .websocket_integration import WebSocketIntegration
+from .websocket_integration import WebSocketIntegrationManager
 
 __all__ = [
     'DataSplitManager',
@@ -17,5 +17,5 @@ __all__ = [
     'WebSocketManager',
     'APIAnomalyDetector',
     'RealtimeDataPersister',
-    'WebSocketIntegration'
+    'WebSocketIntegrationManager'
 ]

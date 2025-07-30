@@ -10,7 +10,7 @@ from .exceptions import (
     InsufficientSampleSizeError,
     DataIntegrityError,
     ValidationError,
-    StrategyError
+    StrategyFlixError
 )
 from .models import (
     DataSplit,
@@ -27,7 +27,6 @@ from .interfaces import (
 )
 from .error_handling import (
     ErrorSeverity,
-    CoreValidationResult,
     with_error_handling
 )
 from .validation import ValidationResult
@@ -39,7 +38,7 @@ __all__ = [
     'InsufficientSampleSizeError', 
     'DataIntegrityError',
     'ValidationError',
-    'StrategyError',
+    'StrategyFlixError',
     'DataSplit',
     'SplitType',
     'AccessRequest',
@@ -50,7 +49,6 @@ __all__ = [
     'IDataSplitter',
     'IValidator',
     'ErrorSeverity',
-    'CoreValidationResult',
     'with_error_handling',
     'ValidationResult',
     'MetricsCalculator'

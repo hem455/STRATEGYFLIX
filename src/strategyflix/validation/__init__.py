@@ -6,16 +6,16 @@ This package contains modules for statistical validation, audit logging, and qua
 
 from .audit_logger import AuditLogger
 from .statistical_validator import StatisticalValidator
-from .quality_manager import QualityManager
+from .quality_manager import ComprehensiveQualityManager
 from .benchmark_comparator import BenchmarkComparator
 from .quality_report_generator import QualityReportGenerator
-from .superiority_analyzer import SuperiorityAnalyzer
+from .superiority_analyzer import SuperiorityAnalysis
 
 __all__ = [
     'AuditLogger',
     'StatisticalValidator',
-    'QualityManager',
+    'ComprehensiveQualityManager',
     'BenchmarkComparator',
     'QualityReportGenerator',
-    'SuperiorityAnalyzer'
+    'SuperiorityAnalysis'
 ]

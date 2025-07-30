@@ -9,7 +9,14 @@ from .models import (
     Metrics,
     DataSplit
 )
-from ..research.vectorbt_engine import StrategySignals
+
+# StrategySignalsの条件付きインポート
+try:
+    from ..research.vectorbt_engine import StrategySignals
+    STRATEGY_SIGNALS_AVAILABLE = True
+except ImportError:
+    StrategySignals = Any  # 型ヒント用
+    STRATEGY_SIGNALS_AVAILABLE = False
 
 
 class IDataProvider(ABC):
