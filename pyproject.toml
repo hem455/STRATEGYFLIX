@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Netflix風UIを持つ暗号資産自動売買システム - 統計的厳密性を重視したクオンツシステム"
 authors = ["StrategyFlix Team"]
 readme = "README.md"
+packages = [{include = "strategyflix", from = "src"}]
 
 [tool.poetry.dependencies]
 python = "^3.10"

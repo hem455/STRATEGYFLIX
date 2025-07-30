@@ -1,30 +1,17 @@
 """
-STRATEGYFLIX Production Module
+Production package for StrategyFlix
 
-Jesse実運用エンジンとリアルタイム監視システムを提供
+This package contains modules for production deployment and monitoring.
 """
 
-from .jesse_engine import (
-    JesseEngine,
-    JesseStrategy,
-    DeploymentResult,
-    TradingSession
-)
-
-from .monitoring import (
-    StatisticalMonitor,
-    PerformanceDriftDetector,
-    AlertManager,
-    MonitoringReport
-)
+from .jesse_engine import JesseEngine
+from .failsafe_manager import FailsafeManager
+from .monitoring import ProductionMonitor
+from .statistical_anomaly_detector import StatisticalAnomalyDetector
 
 __all__ = [
     'JesseEngine',
-    'JesseStrategy', 
-    'DeploymentResult',
-    'TradingSession',
-    'StatisticalMonitor',
-    'PerformanceDriftDetector',
-    'AlertManager',
-    'MonitoringReport'
+    'FailsafeManager',
+    'ProductionMonitor',
+    'StatisticalAnomalyDetector'
 ]
