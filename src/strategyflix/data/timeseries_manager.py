@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 class TimeSeriesData(SQLModel, table=True):
     """時系列データのSQLModelクラス"""
     __tablename__ = "timeseries_data"
+    __table_args__ = {'extend_existing': True}
     
     id: Optional[int] = Field(default=None, primary_key=True)
     symbol: str
